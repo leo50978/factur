@@ -1,0 +1,515 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Générateur de Factures et Reçus</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <style>
+        @media print {
+            body * {
+                visibility: hidden;
+            }
+            #pdf-container, #pdf-container * {
+                visibility: visible;
+            }
+            #pdf-container {
+                position: absolute;
+                left: 0;
+                top: 0;
+                width: 100%;
+            }
+        }
+    </style>
+</head>
+<body class="bg-gray-50 min-h-screen">
+    <div class="container mx-auto px-4 py-8">
+        <!-- En-tête -->
+        <div class="text-center mb-8">
+            <h1 class="text-3xl font-bold text-gray-800 mb-2">Générateur de Documents</h1>
+            <p class="text-gray-600">Créez facilement vos factures et reçus professionnels</p>
+        </div>
+
+        <!-- Sélection du type de document -->
+        <div class="bg-white rounded-lg shadow-md p-6 mb-6">
+            <h2 class="text-xl font-semibold mb-4">Type de document</h2>
+            <div class="flex gap-4">
+                <label class="flex items-center cursor-pointer">
+                    <input type="radio" name="documentType" value="facture" checked class="mr-2 text-blue-600">
+                    <span class="text-gray-700">Facture</span>
+                </label>
+                <label class="flex items-center cursor-pointer">
+                    <input type="radio" name="documentType" value="recu" class="mr-2 text-blue-600">
+                    <span class="text-gray-700">Reçu</span>
+                </label>
+            </div>
+        </div>
+
+        <div class="grid lg:grid-cols-2 gap-8">
+            <!-- Formulaire -->
+            <div class="space-y-6">
+                <!-- Informations du studio -->
+                <div class="bg-white rounded-lg shadow-md p-6">
+                    <h2 class="text-xl font-semibold mb-4 text-blue-700">Informations du Studio</h2>
+                    <div class="space-y-4">
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-1">Nom de l'entreprise</label>
+                            <input type="text" id="studioName" class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500" placeholder="Wad.C HT agence immobilière ">
+                        </div>
+                      
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-1">Téléphone</label>
+                                <input type="tel" id="studioPhone" class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500" placeholder="(+509)375-562-52">
+                            </div>
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-1">Email</label>
+                                <input type="email" id="studioEmail" class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500" placeholder="wadcgroupeht@gmail.com">
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Informations du client -->
+                <div class="bg-white rounded-lg shadow-md p-6">
+                    <h2 class="text-xl font-semibold mb-4 text-green-700">Informations du Client</h2>
+                    <div class="space-y-4">
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-1">Nom du client</label>
+                            <input type="text" id="clientName" class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500" placeholder="Jean Dupont">
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-1">Entreprise</label>
+                            <input type="text" id="clientCompany" class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500" placeholder="Entreprise SARL">
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-1">Email</label>
+                            <input type="email" id="clientEmail" class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500" placeholder="client@entreprise.com">
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Détails du document -->
+                <div class="bg-white rounded-lg shadow-md p-6">
+                    <h2 class="text-xl font-semibold mb-4 text-purple-700">Détails du Document</h2>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-1">Numéro</label>
+                            <input type="text" id="documentNumber" class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500" placeholder="F-2024-001">
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-1">Date</label>
+                            <input type="date" id="documentDate" class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500">
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Services -->
+                <div class="bg-white rounded-lg shadow-md p-6">
+                    <div class="flex justify-between items-center mb-4">
+                        <h2 class="text-xl font-semibold text-orange-700">Services</h2>
+                        <button type="button" id="addService" class="bg-blue-600 text-white px-4 py-2 rounded-md hover:bg-blue-700 transition-colors">
+                            Ajouter un service
+                        </button>
+                    </div>
+                    <div class="overflow-x-auto">
+                        <table class="w-full">
+                            <thead>
+                                <tr class="bg-gray-50">
+                                    <th class="text-left p-3 font-medium text-gray-700">Description</th>
+                                    <th class="text-left p-3 font-medium text-gray-700 w-20">Qté</th>
+                                    <th class="text-left p-3 font-medium text-gray-700 w-28">Prix unit. ($)</th>
+                                    <th class="text-left p-3 font-medium text-gray-700 w-28">Total ($)</th>
+                                    <th class="w-12"></th>
+                                </tr>
+                            </thead>
+                            <tbody id="servicesTable">
+                                <tr class="service-row border-b">
+                                    <td class="p-3">
+                                        <input type="text" class="w-full px-2 py-1 border border-gray-300 rounded service-description" placeholder="Développement site web">
+                                    </td>
+                                    <td class="p-3">
+                                        <input type="number" min="1" value="1" class="w-full px-2 py-1 border border-gray-300 rounded service-quantity">
+                                    </td>
+                                    <td class="p-3">
+                                        <input type="number" step="0.01" min="0" class="w-full px-2 py-1 border border-gray-300 rounded service-price" placeholder="500.00">
+                                    </td>
+                                    <td class="p-3">
+                                        <span class="font-medium service-total">0.00</span>
+                                    </td>
+                                    <td class="p-3">
+                                        <button type="button" class="text-red-600 hover:text-red-800 remove-service">
+                                            ✕
+                                        </button>
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- Totaux -->
+                <div class="bg-white rounded-lg shadow-md p-6">
+                    <h2 class="text-xl font-semibold mb-4 text-red-700">Totaux</h2>
+                    <div class="space-y-3">
+                        <div class="flex justify-between">
+                            <span class="font-medium">Sous-total :</span>
+                            <span id="subtotal" class="font-medium">0.00 $</span>
+                        </div>
+                        <div class="flex justify-between items-center">
+                            <label class="font-medium">TVA (%) :</label>
+                            <div class="flex items-center gap-2">
+                                <input type="number" step="0.01" min="0" id="taxRate" class="w-20 px-2 py-1 border border-gray-300 rounded text-right" placeholder="20">
+                                <span class="text-sm text-gray-600">%</span>
+                            </div>
+                        </div>
+                        <div class="flex justify-between">
+                            <span class="font-medium">Montant TVA :</span>
+                            <span id="taxAmount" class="font-medium">0.00 $</span>
+                        </div>
+                        <div class="flex justify-between text-lg font-bold border-t pt-2">
+                            <span>Total :</span>
+                            <span id="total">0.00 $</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Notes -->
+                <div class="bg-white rounded-lg shadow-md p-6">
+                    <h2 class="text-xl font-semibold mb-4 text-gray-700">Notes / Conditions</h2>
+                    <textarea id="notes" rows="4" class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500" placeholder="Merci pour votre confiance. Paiement sous 30 jours."></textarea>
+                </div>
+
+                <!-- Bouton de génération -->
+                <div class="text-center">
+                    <button type="button" id="generatePDF" class="bg-green-600 text-white px-8 py-3 rounded-lg text-lg font-semibold hover:bg-green-700 transition-colors shadow-lg flex items-center justify-center gap-2 mx-auto">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+                        </svg>
+                        Générer le PDF
+                    </button>
+                </div>
+            </div>
+
+            <!-- Aperçu -->
+            <div class="lg:sticky lg:top-4 lg:h-fit">
+                <div class="bg-white rounded-lg shadow-md overflow-hidden">
+                    <div class="bg-gray-100 px-4 py-2 border-b">
+                        <h3 class="font-semibold text-gray-800">Aperçu du document</h3>
+                    </div>
+                    <div id="preview" class="p-6 min-h-96">
+                        <!-- L'aperçu sera généré ici -->
+                    </div>
+                    <div class="bg-gray-100 px-4 py-3 border-t flex justify-end">
+                        <button type="button" id="exportPDF" class="bg-blue-600 text-white px-4 py-2 rounded-md hover:bg-blue-700 transition-colors flex items-center gap-2">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 0 20 20" fill="currentColor">
+                                <path fill-rule="evenodd" d="M3 17a1 1 0 011-1h12a1 1 0 110 2H4a1 1 0 01-1-1zm3.293-7.707a1 1 0 011.414 0L9 10.586V3a1 1 0 112 0v7.586l1.293-1.293a1 1 0 111.414 1.414l-3 3a1 1 0 01-1.414 0l-3-3a1 1 0 010-1.414z" clip-rule="evenodd" />
+                            </svg>
+                            Exporter en PDF
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Document pour PDF (caché) -->
+    <div id="pdf-container" style="position: absolute; left: -9999px; top: 0; width: 210mm; min-height: 297mm; padding: 20mm; background: white; font-family: Arial, sans-serif;"></div>
+
+    <script>
+        // Initialisation de jsPDF
+        const { jsPDF } = window.jspdf;
+        
+        // Variables globales
+        let documentType = 'facture';
+        
+        // Initialisation de la date du jour
+        document.getElementById('documentDate').value = new Date().toISOString().split('T')[0];
+        
+        // Gestion du type de document
+        document.querySelectorAll('input[name="documentType"]').forEach(radio => {
+            radio.addEventListener('change', (e) => {
+                documentType = e.target.value;
+                updatePreview();
+            });
+        });
+        
+        // Gestion des services
+        document.getElementById('addService').addEventListener('click', addService);
+        
+        function addService() {
+            const tbody = document.getElementById('servicesTable');
+            const newRow = document.createElement('tr');
+            newRow.className = 'service-row border-b';
+            newRow.innerHTML = `
+                <td class="p-3">
+                    <input type="text" class="w-full px-2 py-1 border border-gray-300 rounded service-description" placeholder="Nouvelle prestation">
+                </td>
+                <td class="p-3">
+                    <input type="number" min="1" value="1" class="w-full px-2 py-1 border border-gray-300 rounded service-quantity">
+                </td>
+                <td class="p-3">
+                    <input type="number" step="0.01" min="0" class="w-full px-2 py-1 border border-gray-300 rounded service-price" placeholder="0.00">
+                </td>
+                <td class="p-3">
+                    <span class="font-medium service-total">0.00</span>
+                </td>
+                <td class="p-3">
+                    <button type="button" class="text-red-600 hover:text-red-800 remove-service">✕</button>
+                </td>
+            `;
+            tbody.appendChild(newRow);
+            attachServiceEvents(newRow);
+            updateTotals();
+        }
+        
+        function attachServiceEvents(row) {
+            const inputs = row.querySelectorAll('input');
+            inputs.forEach(input => {
+                input.addEventListener('input', () => {
+                    updateServiceTotal(row);
+                    updateTotals();
+                    updatePreview();
+                });
+            });
+            
+            row.querySelector('.remove-service').addEventListener('click', () => {
+                if (document.querySelectorAll('.service-row').length > 1) {
+                    row.remove();
+                    updateTotals();
+                    updatePreview();
+                }
+            });
+        }
+        
+        function updateServiceTotal(row) {
+            const quantity = parseFloat(row.querySelector('.service-quantity').value) || 0;
+            const price = parseFloat(row.querySelector('.service-price').value) || 0;
+            const total = quantity * price;
+            row.querySelector('.service-total').textContent = total.toFixed(2);
+        }
+        
+        function updateTotals() {
+            const serviceTotals = document.querySelectorAll('.service-total');
+            let subtotal = 0;
+            
+            serviceTotals.forEach(total => {
+                subtotal += parseFloat(total.textContent) || 0;
+            });
+            
+            const taxRate = parseFloat(document.getElementById('taxRate').value) || 0;
+            const taxAmount = subtotal * (taxRate / 100);
+            const total = subtotal + taxAmount;
+            
+            document.getElementById('subtotal').textContent = subtotal.toFixed(2) + ' $';
+            document.getElementById('taxAmount').textContent = taxAmount.toFixed(2) + ' $';
+            document.getElementById('total').textContent = total.toFixed(2) + ' $';
+        }
+        
+        function updatePreview() {
+            const preview = document.getElementById('preview');
+            const docType = documentType.charAt(0).toUpperCase() + documentType.slice(1);
+            
+            // Récupérer les données du formulaire
+            const studioName = document.getElementById('studioName').value || 'Nom du Studio';
+            const studioAddress = document.getElementById('studioAddress').value || 'Adresse du Studio';
+            const studioPhone = document.getElementById('studioPhone').value || 'Téléphone';
+            const studioEmail = document.getElementById('studioEmail').value || 'email@studio.com';
+            
+            const clientName = document.getElementById('clientName').value || 'Nom du Client';
+            const clientCompany = document.getElementById('clientCompany').value || 'Entreprise';
+            const clientEmail = document.getElementById('clientEmail').value || 'client@email.com';
+            
+            const documentNumber = document.getElementById('documentNumber').value || 'N° Document';
+            const documentDate = document.getElementById('documentDate').value || new Date().toISOString().split('T')[0];
+            
+            const notes = document.getElementById('notes').value || '';
+            
+            // Générer l'aperçu
+            let html = `
+                <div class="mb-6">
+                    <h1 class="text-2xl font-bold mb-2">${docType.toUpperCase()}</h1>
+                    <div class="grid grid-cols-2 gap-4 text-sm">
+                        <div>
+                            <h3 class="font-semibold mb-1">De :</h3>
+                            <p class="font-medium">${studioName}</p>
+                            <p class="whitespace-pre-line text-gray-600">${studioAddress}</p>
+                            <p class="text-gray-600">${studioPhone}</p>
+                            <p class="text-gray-600">${studioEmail}</p>
+                        </div>
+                        <div class="text-right">
+                            <p><span class="font-medium">${docType} n° :</span> ${documentNumber}</p>
+                            <p><span class="font-medium">Date :</span> ${new Date(documentDate).toLocaleDateString('fr-FR')}</p>
+                            <div class="mt-4">
+                                <h3 class="font-semibold mb-1">À :</h3>
+                                <p class="font-medium">${clientName}</p>
+                                <p class="text-gray-600">${clientCompany}</p>
+                                <p class="text-gray-600">${clientEmail}</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="mb-6">
+                    <table class="w-full text-sm">
+                        <thead>
+                            <tr class="border-b-2 border-gray-300">
+                                <th class="text-left py-2">Description</th>
+                                <th class="text-center py-2">Qté</th>
+                                <th class="text-right py-2">Prix unit.</th>
+                                <th class="text-right py-2">Total</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+            `;
+            
+            // Ajouter les services
+            const serviceRows = document.querySelectorAll('.service-row');
+            serviceRows.forEach(row => {
+                const description = row.querySelector('.service-description').value || 'Service';
+                const quantity = row.querySelector('.service-quantity').value || '1';
+                const price = parseFloat(row.querySelector('.service-price').value) || 0;
+                const total = row.querySelector('.service-total').textContent;
+                
+                if (description.trim() || price > 0) {
+                    html += `
+                        <tr class="border-b">
+                            <td class="py-2">${description}</td>
+                            <td class="text-center py-2">${quantity}</td>
+                            <td class="text-right py-2">${price.toFixed(2)} $</td>
+                            <td class="text-right py-2">${total} $</td>
+                        </tr>
+                    `;
+                }
+            });
+            
+            html += `
+                        </tbody>
+                    </table>
+                </div>
+                
+                <div class="text-right mb-6">
+                    <div class="inline-block text-sm">
+                        <div class="flex justify-between mb-1 min-w-48">
+                            <span>Sous-total :</span>
+                            <span>${document.getElementById('subtotal').textContent}</span>
+                        </div>
+                        <div class="flex justify-between mb-1">
+                            <span>TVA :</span>
+                            <span>${document.getElementById('taxAmount').textContent}</span>
+                        </div>
+                        <div class="flex justify-between font-bold text-lg border-t pt-1">
+                            <span>Total :</span>
+                            <span>${document.getElementById('total').textContent}</span>
+                        </div>
+                    </div>
+                </div>
+            `;
+            
+            if (notes.trim()) {
+                html += `
+                    <div class="mt-6 pt-4 border-t text-sm">
+                        <h3 class="font-semibold mb-2">Notes :</h3>
+                        <p class="whitespace-pre-line text-gray-700">${notes}</p>
+                    </div>
+                `;
+            }
+            
+            preview.innerHTML = html;
+            
+            // Mettre à jour aussi le contenu PDF
+            document.getElementById('pdf-container').innerHTML = html;
+        }
+        
+        // Génération PDF
+        document.getElementById('generatePDF').addEventListener('click', async function() {
+            await generatePDF(this);
+        });
+        
+        document.getElementById('exportPDF').addEventListener('click', async function() {
+            await generatePDF(this);
+        });
+        
+        async function generatePDF(button) {
+            const originalText = button.innerHTML;
+            
+            try {
+                button.disabled = true;
+                button.innerHTML = '<span class="animate-pulse">Génération en cours...</span>';
+                
+                // Mettre à jour l'aperçu et le contenu PDF
+                updatePreview();
+                
+                // Options pour html2canvas
+                const options = {
+                    scale: 2,
+                    useCORS: true,
+                    allowTaint: true,
+                    backgroundColor: '#ffffff',
+                    logging: true,
+                    scrollX: 0,
+                    scrollY: 0
+                };
+                
+                // Générer le canvas à partir du contenu PDF
+                const pdfContainer = document.getElementById('pdf-container');
+                const canvas = await html2canvas(pdfContainer, options);
+                
+                // Créer le PDF
+                const pdf = new jsPDF({
+                    orientation: 'portrait',
+                    unit: 'mm',
+                    format: 'a4'
+                });
+                
+                // Calculer les dimensions
+                const imgWidth = 210; // Largeur A4 en mm
+                const imgHeight = (canvas.height * imgWidth) / canvas.width;
+                
+                // Ajouter l'image au PDF
+                pdf.addImage(canvas.toDataURL('image/png'), 'PNG', 0, 0, imgWidth, imgHeight);
+                
+                // Nom du fichier
+                const docType = documentType === 'facture' ? 'Facture' : 'Recu';
+                const docNumber = document.getElementById('documentNumber').value || 'Document';
+                const filename = `${docType}_${docNumber}.pdf`;
+                
+                // Télécharger le PDF
+                pdf.save(filename);
+                
+            } catch (error) {
+                console.error('Erreur lors de la génération du PDF:', error);
+                alert('Une erreur est survenue lors de la génération du PDF. Veuillez réessayer.');
+            } finally {
+                button.disabled = false;
+                button.innerHTML = originalText;
+            }
+        }
+        
+        // Initialiser les événements sur les lignes de service existantes
+        document.querySelectorAll('.service-row').forEach(row => attachServiceEvents(row));
+
+        // Mettre à jour les totaux et l'aperçu lors des changements
+        document.getElementById('taxRate').addEventListener('input', () => {
+            updateTotals();
+            updatePreview();
+        });
+
+        // Mettre à jour l'aperçu lors des changements dans les champs
+        const inputFields = [
+            'studioName', 'studioAddress', 'studioPhone', 'studioEmail',
+            'clientName', 'clientCompany', 'clientEmail',
+            'documentNumber', 'documentDate', 'notes'
+        ];
+
+        inputFields.forEach(id => {
+            document.getElementById(id).addEventListener('input', updatePreview);
+        });
+
+        // Initialiser l'aperçu
+        updatePreview();
+    </script>
+</body>
+</html>
